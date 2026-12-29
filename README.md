@@ -21,3 +21,7 @@ Previous, full-featured versions: **v3** https://sunnq3.github.io/ie2/v3/ · **v
 Views: Result, Original, JPEG (the decoded export file with its size and how much fine detail survived), hold to compare (or Space), zoom.
 
 Pixels stay in floating point and are rounded to 8-bit once, at the end. With every control at its default the output is identical to the input.
+
+## Metadata cleaner
+
+**https://sunnq3.github.io/ie2/clean/** (`clean/`) — removes EXIF, GPS, XMP, IPTC, colour profiles, comments, content credentials and any other embedded data from one or many images, then downloads each as `cleaned-<random digits>.jpg`. The picture is turned upright, redrawn as plain sRGB pixels and saved as a new JPEG holding only the segments needed to decode it (not even a JFIF header).
