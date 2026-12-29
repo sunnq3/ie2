@@ -24,4 +24,4 @@ Pixels stay in floating point and are rounded to 8-bit once, at the end. With ev
 
 ## Metadata cleaner
 
-**https://sunnq3.github.io/ie2/clean/** (`clean/`) — removes EXIF, GPS, XMP, IPTC, colour profiles, comments, content credentials and any other embedded data from one or many images, then downloads each as `cleaned-<random digits>.jpg`. The picture is turned upright, redrawn as plain sRGB pixels and saved as a new JPEG holding only the segments needed to decode it (not even a JFIF header).
+**https://sunnq3.github.io/ie2/clean/** (`clean/`) — removes EXIF, GPS, XMP, IPTC, colour profiles, comments, content credentials and any other embedded data from one or many images, then downloads each as `cleaned-<random digits>.jpg`. The picture is turned upright, redrawn as plain sRGB pixels and saved as a new JPEG holding only the segments needed to decode it (not even a JFIF header). Each image shows a full report of what was in the original, field by field with its value (camera, GPS, XMP, IPTC, Photoshop, colour profile, PNG text, C2PA, embedded thumbnails, data after the image), and the cleaned file is read back to confirm nothing is left.
