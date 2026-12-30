@@ -65,7 +65,9 @@ function pieceMap(L, w, h) {
   return out;
 }
 
-/* ---------- effects: each returns a function that writes one pixel into R, G, B ---------- */
+/* ---------- effects: all tuned to stay subtle. Strength 1 is a gentle but visible change
+   (about 5 to 10 levels out of 255 on average), .25 is close to unnoticeable.
+   Each returns a function that writes one pixel into R, G, B ---------- */
 let R = 0, G = 0, B = 0;
 const BAYER = (() => { let m = [[0]]; for (let n = 1; n < 8; n *= 2) { const o = []; for (let y = 0; y < n * 2; y++) { o.push([]); for (let x = 0; x < n * 2; x++) o[y].push(4 * m[y % n][x % n] + [[0, 2], [3, 1]][y / n | 0][x / n | 0]); } m = o; } return new Float32Array(m.flat().map(v => (v + .5) / 64)); })();
 
@@ -77,49 +79,50 @@ function makeEffect(id, a, seed, S) {
   const src = (x, y) => { const p = (y * w + x) * 4; R = px[p]; G = px[p + 1]; B = px[p + 2]; };
   const cell = (lo, hi) => Math.max(1, Math.round(rnd(lo, hi)) * u);
   const flip = () => rnd(0, 1) < .5 ? -1 : 1;
-  const wash = Math.min(1, a * 2.5), levels = Math.max(2, Math.round(6 - a * 4.5));   // dithers: stronger = fewer tones
+  const levels = Math.round(7 - Math.min(1, a) * 2), wash = a * (id === 'duo' ? .12 : id === 'dots' ? .15 : .36);   // dithers are laid over the photo at low opacity
+  const near = d => Math.sign(d) * Math.max(a ? Math.round(u) : 0, Math.abs(Math.round(d)));                        // move at least one preview pixel
   const quant = (v, t) => Math.max(0, Math.min(levels - 1, Math.floor(v / 255 * (levels - 1) + t))) * 255 / (levels - 1);
   switch (id) {
     case 'film': case 'coarse': case 'shadow': {
-      const z = Math.max(1, u * (id === 'coarse' ? rnd(2.6, 4.5) : rnd(1.1, 1.8))), g = a * (id === 'shadow' ? 330 : 210);
+      const z = Math.max(1, u * (id === 'coarse' ? rnd(1.8, 2.8) : rnd(1, 1.5))), g = a * (id === 'shadow' ? 64 : id === 'coarse' ? 30 : 42);
       return (x, y) => { src(x, y); const l = luma(R, G, B), n = smooth(x / z, y / z, seed) * g * (id === 'shadow' ? (1 - l) ** 2 : .35 + 2.6 * l * (1 - l)); R += n; G += n; B += n; };
     }
     case 'cgrain': {
-      const z = Math.max(1, u * rnd(1.2, 2.8)), g = a * 210;
+      const z = Math.max(1, u * rnd(1, 2)), g = a * 36;
       return (x, y) => { src(x, y); R += smooth(x / z, y / z, seed) * g; G += smooth(x / z, y / z, seed + 1) * g; B += smooth(x / z, y / z, seed + 2) * g; };
     }
     case 'rgb': {
-      const t = rnd(0, 6.283), d = a * 26 * u, dx = Math.round(Math.cos(t) * d), dy = Math.round(Math.sin(t) * d), v = flip() * a * rnd(20, 60);   // levels move too, so flat areas change
+      const t = rnd(0, 6.283), d = a * 5 * u, wide = Math.abs(Math.cos(t)) > .5, dx = wide ? near(Math.cos(t) * d) : 0, dy = wide ? Math.round(Math.sin(t) * d) : near(Math.sin(t) * d), v = flip() * a * rnd(4, 9);   // levels move too, so flat areas change
       return (x, y) => { src(x, y); R = px[at(x + dx, y + dy)] + v; B = px[at(x - dx, y - dy) + 2] - v; };
     }
     case 'red': case 'green': case 'blue': {
-      const t = rnd(0, 6.283), d = a * 42 * u, dx = Math.round(Math.cos(t) * d), dy = Math.round(Math.sin(t) * d), v = flip() * a * rnd(35, 90);
+      const t = rnd(0, 6.283), d = a * 7 * u, wide = Math.abs(Math.cos(t)) > .5, dx = wide ? near(Math.cos(t) * d) : 0, dy = wide ? Math.round(Math.sin(t) * d) : near(Math.sin(t) * d), v = flip() * a * rnd(7, 14);
       return (x, y) => { src(x, y); const p = at(x + dx, y + dy); if (id === 'red') R = px[p] + v; else if (id === 'green') G = px[p + 1] + v; else B = px[p + 2] + v; };
     }
     case 'swap': {
-      const o = [[0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0], [2, 0, 1]][rnd(0, 4.999) | 0], m = Math.min(1, a * 1.3);
+      const o = [[0, 2, 1], [1, 0, 2], [2, 1, 0], [1, 2, 0], [2, 0, 1]][rnd(0, 4.999) | 0], m = a * .13;
       return (x, y) => { const p = (y * w + x) * 4; R = px[p] + (px[p + o[0]] - px[p]) * m; G = px[p + 1] + (px[p + o[1]] - px[p + 1]) * m; B = px[p + 2] + (px[p + o[2]] - px[p + 2]) * m; };
     }
     case 'static': case 'grey': {
-      const c = cell(.6, 3.4), g = a * 230;
+      const c = cell(.6, 2.2), g = a * 40;
       return (x, y) => {
         src(x, y); const i = x / c | 0, j = y / c | 0, n = (hash(i, j, seed) - .5) * g;
         R += n; G += id === 'grey' ? n : (hash(i, j, seed + 1) - .5) * g; B += id === 'grey' ? n : (hash(i, j, seed + 2) - .5) * g;
       };
     }
     case 'salt': {
-      const c = cell(.6, 3.4), q = a * .4;
-      return (x, y) => { src(x, y); const n = hash(x / c | 0, y / c | 0, seed); if (n < q) R = G = B = n < q / 2 ? 8 : 247; };
+      const c = cell(.6, 2.2), q = a * .12, m = .1 + a * .25;
+      return (x, y) => { src(x, y); const n = hash(x / c | 0, y / c | 0, seed); if (n < q) { const v = n < q / 2 ? 0 : 255; R += (v - R) * m; G += (v - G) * m; B += (v - B) * m; } };
     }
     case 'lines': {
-      const c = cell(1, 4), g = a * 130, d = a * 46 * u, up = rnd(0, 1) < .35;
+      const c = cell(.6, 2.4), g = a * 24, d = a * 2.2 * u, up = rnd(0, 1) < .35;
       return (x, y) => {
         const l = (up ? x : y) / c | 0, o = Math.round(bell(l, 3, seed) * d), p = up ? at(x, y + o) : at(x + o, y), n = (hash(l, 9, seed) - .5) * g;
         R = px[p] + n; G = px[p + 1] + n; B = px[p + 2] + n;
       };
     }
     case 'bayer': case 'scatter': {
-      const c = cell(1, 4);
+      const c = cell(.6, 2.4);
       return (x, y) => {
         const i = x / c | 0, j = y / c | 0, p = at((i + .5) * c, (j + .5) * c), t = id === 'bayer' ? BAYER[(j & 7) * 8 + (i & 7)] : hash(i, j, seed);
         const r = quant(px[p], t), g = quant(px[p + 1], t), b = quant(px[p + 2], t);
@@ -127,7 +130,7 @@ function makeEffect(id, a, seed, S) {
       };
     }
     case 'duo': {
-      const c = cell(1, 4); let r = 0, g = 0, b = 0, n = 0, lum = 0;
+      const c = cell(.6, 2.4); let r = 0, g = 0, b = 0, n = 0, lum = 0;
       for (let y = box[1]; y <= box[3]; y += 4) for (let x = box[0]; x <= box[2]; x += 4) { const p = (y * w + x) * 4; r += px[p]; g += px[p + 1]; b += px[p + 2]; n++; }
       r /= n; g /= n; b /= n; lum = luma(r, g, b);
       const dark = v => v * .22, light = v => v + (255 - v) * .78;
@@ -138,7 +141,7 @@ function makeEffect(id, a, seed, S) {
       };
     }
     case 'diffuse': {                                     // Floyd–Steinberg over the piece's own box
-      const c = cell(1, 3), x0 = box[0] / c | 0, y0 = box[1] / c | 0, W = (box[2] / c | 0) - x0 + 1, H = (box[3] / c | 0) - y0 + 1, e = new Float32Array(W * H * 3);
+      const c = cell(.6, 2.4), x0 = box[0] / c | 0, y0 = box[1] / c | 0, W = (box[2] / c | 0) - x0 + 1, H = (box[3] / c | 0) - y0 + 1, e = new Float32Array(W * H * 3);
       for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = at((x0 + i + .5) * c, (y0 + j + .5) * c); e[q++] = px[p]; e[q++] = px[p + 1]; e[q++] = px[p + 2]; }
       for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let m = 0; m < 3; m++) {
         const q = (j * W + i) * 3 + m, v = quant(e[q], .5), d = e[q] - v; e[q] = v;
@@ -148,7 +151,7 @@ function makeEffect(id, a, seed, S) {
       return (x, y) => { const q = (((y / c | 0) - y0) * W + (x / c | 0) - x0) * 3; src(x, y); R += (e[q] - R) * wash; G += (e[q + 1] - G) * wash; B += (e[q + 2] - B) * wash; };
     }
     case 'dots': {
-      const c = Math.max(3, u * rnd(4.5, 7) * (1 + a)), t = rnd(.1, 1.4), co = Math.cos(t), si = Math.sin(t);
+      const c = Math.max(3, u * rnd(3, 5)), t = rnd(.1, 1.4), co = Math.cos(t), si = Math.sin(t);
       return (x, y) => {
         const i = Math.floor((x * co + y * si) / c) + .5, j = Math.floor((y * co - x * si) / c) + .5, cx = (i * co - j * si) * c, cy = (i * si + j * co) * c;
         const p = at(cx, cy), r = px[p], g = px[p + 1], b = px[p + 2], rad = Math.sqrt(1 - luma(r, g, b)) * .74 * c;

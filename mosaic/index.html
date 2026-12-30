@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Photo piece mosaic</title>
-<meta name="claude:search" content="A photo editor that splits a picture into 100 to 2,000 pieces and gives each piece its own effect: grain, colour channel shift, noise or dither. Choose the piece shape, which effects are used and how strong they are, click any piece to set its effect by hand, then download a full-size JPG. Large picture beside a control panel. Also known as a glitch mosaic or tile effect maker.">
+<meta name="claude:search" content="A photo editor that splits a picture into 100 to 2,000 pieces and gives each piece its own very subtle effect: grain, colour channel shift, noise or dither. Choose the piece shape, which effects are used and how strong they are, click any piece to set its effect by hand, then download a full-size JPG. Large picture beside a control panel. Also known as a glitch mosaic or tile effect maker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{color-scheme:light dark;
@@ -68,6 +68,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--field)}
     <p id="msg" role="status">Sample picture. Choose, drop or paste your own photo.</p>
     <label><input id="edges" type="checkbox"> Outlines</label>
     <label><input id="orig" type="checkbox"> Original</label>
+    <label><input id="diff" type="checkbox"> Show changes ×10</label>
     <label>Zoom <input id="zoom" type="range" min="1" max="6" step=".25" value="1"></label>
   </div>
 </main>
@@ -89,7 +90,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--field)}
   </section>
   <section>
     <h2>Effects in the mix</h2>
-    <p>Pieces are dealt from the effects that are on, each with its own random direction, size and strength. Pieces you set yourself stay as they are.</p>
+    <p>Pieces are dealt from the effects that are on, each with its own random direction, size and strength. They start barely visible; 100% is a gentle but noticeable change. Pieces you set yourself stay as they are.</p>
     <div id="fams"></div>
     <div class="set"><button id="shuffle" type="button">Shuffle effects</button></div>
   </section>
@@ -99,7 +100,7 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--field)}
     <p id="dims"></p>
   </section>
 </aside>
-<script src="engine.js"></script>
-<script src="app.js"></script>
+<script src="engine.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

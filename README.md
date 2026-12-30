@@ -28,4 +28,4 @@ Pixels stay in floating point and are rounded to 8-bit once, at the end. With ev
 
 ## Photo piece mosaic
 
-**https://sunnq3.github.io/ie2/mosaic/** (`mosaic/`) — splits a photo into 100 to 2,000 pieces (squares, bricks, hexagons, triangles or shards) and gives each piece its own effect: grain, colour channel shift, noise or dither, 18 effects in all. Choose which effects are dealt and how strong they are, or pick pieces and set them by hand. Saves a full-size JPG. `engine.js` does the pixel work in a worker.
+**https://sunnq3.github.io/ie2/mosaic/** (`mosaic/`) — splits a photo into 100 to 2,000 pieces (squares, bricks, hexagons, triangles or shards) and gives each piece its own very subtle effect: grain, colour channel shift, noise or dither, 18 effects in all. Choose which effects are dealt and how strong they are, or pick pieces and set them by hand. *Show changes ×10* exaggerates the difference on screen. Saves a full-size JPG. `engine.js` does the pixel work in a worker.

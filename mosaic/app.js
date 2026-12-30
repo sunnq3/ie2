@@ -9,16 +9,16 @@ const say = t => { $('msg').textContent = t; };
 
 /* ---------- state ---------- */
 // piece: { fx, seed, vary, amt (null = follow the group's strength), mine (set by hand) }
-let S = { shape: 'shard', n: 144, seed: rand(), q: 94, amt: { grain: .6, shift: .5, noise: .45, dither: .6 }, on: Object.fromEntries(Object.keys(FX).filter(k => k !== 'none').map(k => [k, true])), pieces: [] };
+let S = { shape: 'shard', n: 144, seed: rand(), q: 98, amt: { grain: .25, shift: .25, noise: .25, dither: .25 }, on: Object.fromEntries(Object.keys(FX).filter(k => k !== 'none').map(k => [k, true])), pieces: [] };
 let L, map, img, W = 0, H = 0, vw = 0, vh = 0, sel = new Set(), past = [], future = [], original = null;
 
 try {
-  const o = JSON.parse(localStorage.getItem('mosaic') || 'null');
+  const o = JSON.parse(localStorage.getItem('mosaic-subtle') || 'null');
   if (o && SHAPES.some(s => s[0] === o.shape) && o.n >= 100 && o.n <= 2000) for (const k of ['shape', 'n', 'q']) S[k] = o[k] || S[k];
   if (o) for (const k of ['amt', 'on']) for (const j in S[k]) if (typeof (o[k] || {})[j] === typeof S[k][j]) S[k][j] = o[k][j];
   if (!Object.values(S.on).some(Boolean)) S.on.film = true;
 } catch { /* storage off */ }
-function remember() { try { localStorage.setItem('mosaic', JSON.stringify({ shape: S.shape, n: S.n, q: S.q, amt: S.amt, on: S.on })); } catch { /* storage off */ } }
+function remember() { try { localStorage.setItem('mosaic-subtle', JSON.stringify({ shape: S.shape, n: S.n, q: S.q, amt: S.amt, on: S.on })); } catch { /* storage off */ } }
 
 const copy = () => JSON.stringify(S);
 function keep(before) { past.push(before); if (past.length > 60) past.shift(); future = []; }
@@ -48,7 +48,7 @@ const jobPieces = () => S.pieces.map(p => ({ fx: p.fx, seed: p.seed, amount: str
 let worker = null, job = 0, busy = false, again = false, srcMsg = null; const waits = new Map();
 function start() {
   try {
-    worker = new Worker('engine.js');
+    worker = new Worker('engine.js?v=2');
     worker.onmessage = e => { const w = waits.get(e.data.job); if (!w) return; if (e.data.progress != null) return w.progress && w.progress(e.data.progress); waits.delete(e.data.job); e.data.error ? w.no(new Error(e.data.error)) : w.ok(e.data); };
     worker.onerror = () => { worker = null; for (const w of waits.values()) w.redo(); waits.clear(); };   // no worker here: do the work in the page
   } catch { worker = null; }
@@ -79,7 +79,16 @@ async function render() {
 }
 let shown = null;
 const view = $('view').getContext('2d'), over = $('over').getContext('2d');
-function paint() { const d = $('orig').checked ? original : shown; if (d) view.putImageData(d, 0, 0); }
+function paint() {
+  let d = $('orig').checked ? original : shown;
+  if (!d) return;
+  if ($('diff').checked) {                                // grey = unchanged; screen only, never saved
+    const o = original.data, s = shown.data, x = new Uint8ClampedArray(s.length);
+    for (let i = 0; i < x.length; i++) x[i] = i % 4 === 3 ? 255 : 128 + (s[i] - o[i]) * 10;
+    d = new ImageData(x, vw, vh);
+  }
+  view.putImageData(d, 0, 0);
+}
 
 function outline() {
   const o = over.createImageData(vw, vh), d = new Uint32Array(o.data.buffer), all = $('edges').checked, t = Math.max(1, Math.round(vw / ($('wrap').clientWidth || vw) * 1.6));
@@ -107,7 +116,7 @@ function use(source, w, h) {
   view.fillStyle = '#fff'; view.fillRect(0, 0, vw, vh); view.imageSmoothingQuality = 'high'; view.drawImage(img, 0, 0, vw, vh);
   original = view.getImageData(0, 0, vw, vh); shown = null;
   srcMsg = { px: original.data, w: vw, h: vh }; sendSrc = true;
-  sel.clear(); past = []; future = []; $('zoom').value = 1; $('orig').checked = false;
+  sel.clear(); past = []; future = []; $('zoom').value = 1; $('orig').checked = $('diff').checked = false;
   relayout(); deal(true); fit(); refresh();
 }
 async function load(file) {
@@ -187,7 +196,8 @@ $('fams').onclick = e => {
   });
 };
 $('edges').onchange = outline;
-$('orig').onchange = paint;
+$('orig').onchange = () => { $('diff').checked = false; paint(); };
+$('diff').onchange = () => { $('orig').checked = false; paint(); };
 $('zoom').oninput = () => { fit(); outline(); };
 
 /* picking pieces: click one, drag for several; on touch a tap picks and a drag scrolls */
