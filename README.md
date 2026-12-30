@@ -28,4 +28,10 @@ Pixels stay in floating point and are rounded to 8-bit once, at the end. With ev
 
 ## Photo piece mosaic
 
-**https://sunnq3.github.io/ie2/mosaic/** (`mosaic/`) — splits a photo into 100 to 2,000 pieces (squares, bricks, hexagons, triangles or shards) and gives each piece its own very subtle effect: grain, colour channel shift, noise or dither, 18 effects in all. Choose which effects are dealt and how strong they are, or pick pieces and set them by hand. *Show changes ×10* exaggerates the difference on screen. Saves a full-size JPG. `engine.js` does the pixel work in a worker.
+**https://sunnq3.github.io/ie2/mosaic/** (`mosaic/`) — splits a photo into 100 to 2,000 pieces and makes one minute change in each, in real photo pixels:
+
+- **Colour channel shift** — red, green or blue moved by a fraction of a pixel (default up to 0.25 px) with an 8 × 8 Lanczos filter, so nothing goes soft and no tint is added.
+- **Grain** and **noise** — spread set in levels out of 255 (default 0.7), weighted by tone the way film or a sensor behaves, and scaled to the noise each piece already has.
+- **Dither** — real rounding to slightly coarser tones (default steps of 2 levels) with blue noise, error diffusion or an ordered pattern.
+
+Changes ease in at piece borders so there are no seams. Click a piece to read or set its exact values; *Changes ×20* amplifies the difference on screen. Results stay unrounded until the JPEG transform; `jpg.js` writes 4:4:4 with no metadata.
